@@ -1,0 +1,1683 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Can My Device Run AI? — Local LLM Hardware Checker</title>
+<meta name="description" content="Check if your hardware can run popular local AI models like Llama 3, Mistral, Phi, and Gemma. Interactive compatibility matrix with performance estimates.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ============================================
+   RESET & BASE
+   ============================================ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+
+  --text-xs:   clamp(0.75rem,  0.7rem  + 0.25vw, 0.875rem);
+  --text-sm:   clamp(0.813rem, 0.78rem + 0.2vw, 0.938rem);
+  --text-base: clamp(0.938rem, 0.9rem  + 0.2vw, 1rem);
+  --text-lg:   clamp(1.125rem, 1rem    + 0.5vw, 1.375rem);
+  --text-xl:   clamp(1.5rem,   1.2rem  + 1vw,   2rem);
+  --text-2xl:  clamp(2rem,     1.5rem  + 2vw,   3rem);
+
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem;
+  --space-4: 1rem; --space-5: 1.25rem; --space-6: 1.5rem;
+  --space-8: 2rem; --space-10: 2.5rem; --space-12: 3rem;
+  --space-16: 4rem; --space-20: 5rem;
+
+  --radius-sm: 0.5rem; --radius-md: 0.75rem; --radius-lg: 1rem; --radius-xl: 1.25rem;
+  --radius-full: 9999px;
+
+  --transition-fast: 150ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-med: 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  --transition-slow: 400ms cubic-bezier(0.16, 1, 0.3, 1);
+
+  /* Dark theme (default) */
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #12121a;
+  --bg-tertiary: #1a1a25;
+  --bg-card: rgba(20, 20, 32, 0.7);
+  --bg-card-hover: rgba(28, 28, 44, 0.8);
+  --bg-input: rgba(16, 16, 28, 0.8);
+
+  --border-subtle: rgba(255, 255, 255, 0.06);
+  --border-medium: rgba(255, 255, 255, 0.1);
+  --border-accent: rgba(99, 102, 241, 0.3);
+
+  --text-primary: #e8e8f0;
+  --text-secondary: #9898b0;
+  --text-tertiary: #5c5c78;
+  --text-inverse: #0a0a0f;
+
+  --accent-primary: #6366f1;
+  --accent-primary-hover: #818cf8;
+  --accent-secondary: #a855f7;
+  --accent-tertiary: #ec4899;
+  --accent-cyan: #06b6d4;
+  --accent-emerald: #10b981;
+  --accent-amber: #f59e0b;
+  --accent-rose: #f43f5e;
+
+  --gradient-hero: linear-gradient(135deg, #6366f1, #a855f7, #ec4899);
+  --gradient-card: linear-gradient(135deg, rgba(99,102,241,0.08), rgba(168,85,247,0.05));
+  --gradient-success: linear-gradient(135deg, #10b981, #06b6d4);
+  --gradient-warning: linear-gradient(135deg, #f59e0b, #ef4444);
+  --gradient-mesh: radial-gradient(ellipse at 20% 50%, rgba(99,102,241,0.15) 0%, transparent 50%),
+                   radial-gradient(ellipse at 80% 20%, rgba(168,85,247,0.1) 0%, transparent 50%),
+                   radial-gradient(ellipse at 50% 80%, rgba(236,72,153,0.08) 0%, transparent 50%);
+
+  --glass-bg: rgba(20, 20, 35, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.08);
+  --glass-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.2);
+  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.3);
+  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.4);
+  --shadow-glow-indigo: 0 0 30px rgba(99, 102, 241, 0.15);
+  --shadow-glow-purple: 0 0 30px rgba(168, 85, 247, 0.15);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  scroll-behavior: smooth;
+}
+
+body {
+  min-height: 100dvh;
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  line-height: 1.6;
+  overflow-x: hidden;
+}
+
+/* ============================================
+   BACKGROUND EFFECTS
+   ============================================ */
+.bg-mesh {
+  position: fixed;
+  inset: 0;
+  background: var(--gradient-mesh);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-grid {
+  position: fixed;
+  inset: 0;
+  background-image:
+    linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+  background-size: 60px 60px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.bg-noise {
+  position: fixed;
+  inset: 0;
+  opacity: 0.03;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ============================================
+   LAYOUT
+   ============================================ */
+.app-container {
+  position: relative;
+  z-index: 1;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}
+
+@media (max-width: 768px) {
+  .app-container { padding: var(--space-4) var(--space-3); }
+}
+
+/* ============================================
+   HEADER / HERO
+   ============================================ */
+.hero {
+  text-align: center;
+  padding: var(--space-12) 0 var(--space-8);
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-4);
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  color: var(--accent-primary-hover);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  margin-bottom: var(--space-6);
+}
+
+.hero-badge .pulse-dot {
+  width: 6px; height: 6px;
+  background: var(--accent-emerald);
+  border-radius: 50%;
+  animation: pulse 2s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.5; transform: scale(1.5); }
+}
+
+.hero h1 {
+  font-size: var(--text-2xl);
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  background: var(--gradient-hero);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: var(--space-4);
+}
+
+.hero-subtitle {
+  font-size: var(--text-lg);
+  color: var(--text-secondary);
+  max-width: 640px;
+  margin: 0 auto var(--space-6);
+  line-height: 1.5;
+}
+
+.hero-stats {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-8);
+  flex-wrap: wrap;
+}
+
+.hero-stat {
+  text-align: center;
+}
+
+.hero-stat .value {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  font-family: var(--font-mono);
+  background: var(--gradient-hero);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero-stat .label {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+/* ============================================
+   GLASS CARD
+   ============================================ */
+.glass-card {
+  background: var(--glass-bg);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--glass-shadow);
+  padding: var(--space-6);
+  transition: border-color var(--transition-med), box-shadow var(--transition-med);
+}
+
+.glass-card:hover {
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+/* ============================================
+   SPEC INPUT SECTION
+   ============================================ */
+.spec-section {
+  margin-bottom: var(--space-8);
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.section-icon {
+  width: 40px; height: 40px;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--gradient-card);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-md);
+  font-size: 1.2rem;
+}
+
+.section-title {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.section-subtitle {
+  font-size: var(--text-sm);
+  color: var(--text-tertiary);
+}
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-5);
+}
+
+.spec-input-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.spec-label {
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-secondary);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.spec-value {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--accent-primary-hover);
+  font-size: var(--text-sm);
+}
+
+/* Range slider */
+input[type="range"] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-full);
+  outline: none;
+  cursor: pointer;
+  position: relative;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 20px; height: 20px;
+  background: var(--accent-primary);
+  border-radius: 50%;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
+  transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+  box-shadow: 0 0 20px rgba(99, 102, 241, 0.6);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 20px; height: 20px;
+  background: var(--accent-primary);
+  border-radius: 50%;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(99, 102, 241, 0.4);
+}
+
+/* Select dropdown */
+.custom-select {
+  position: relative;
+}
+
+.custom-select select {
+  width: 100%;
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-input);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-md);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  font-family: var(--font-body);
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='%239898b0'%3E%3Cpath d='M4 6l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.custom-select select:focus {
+  outline: none;
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
+}
+
+.custom-select select option {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+/* Quick preset buttons */
+.preset-row {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  margin-top: var(--space-4);
+}
+
+.preset-btn {
+  padding: var(--space-2) var(--space-4);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+}
+
+.preset-btn:hover {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary-hover);
+  transform: translateY(-1px);
+}
+
+.preset-btn.active {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary-hover);
+}
+
+/* ============================================
+   COMPATIBILITY MATRIX
+   ============================================ */
+.matrix-section {
+  margin-top: var(--space-8);
+}
+
+.matrix-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.matrix-filters {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.filter-chip {
+  padding: var(--space-1) var(--space-3);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-full);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.filter-chip:hover,
+.filter-chip.active {
+  background: rgba(99, 102, 241, 0.15);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary-hover);
+}
+
+/* Model cards */
+.model-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 480px) {
+  .model-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.model-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+  transition: all var(--transition-med);
+  position: relative;
+  overflow: hidden;
+  animation: cardFadeIn 0.4s ease-out backwards;
+}
+
+@keyframes cardFadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.model-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  transition: opacity var(--transition-med);
+}
+
+.model-card.can-run::before {
+  background: var(--gradient-success);
+  opacity: 1;
+}
+
+.model-card.marginal::before {
+  background: linear-gradient(90deg, var(--accent-amber), var(--accent-emerald));
+  opacity: 1;
+}
+
+.model-card.cannot-run::before {
+  background: var(--gradient-warning);
+  opacity: 0.5;
+}
+
+.model-card:hover {
+  border-color: var(--border-medium);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.model-card.can-run:hover {
+  border-color: rgba(16, 185, 129, 0.2);
+  box-shadow: 0 4px 20px rgba(16, 185, 129, 0.1);
+}
+
+.model-card.cannot-run {
+  opacity: 0.55;
+}
+
+.model-card.cannot-run:hover {
+  opacity: 0.75;
+}
+
+.model-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: var(--space-3);
+}
+
+.model-name {
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1.3;
+}
+
+.model-family {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  font-weight: 500;
+}
+
+.model-badge {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: 0.7rem;
+  font-weight: 700;
+  font-family: var(--font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.badge-runnable {
+  background: rgba(16, 185, 129, 0.15);
+  color: var(--accent-emerald);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+}
+
+.badge-marginal {
+  background: rgba(245, 158, 11, 0.15);
+  color: var(--accent-amber);
+  border: 1px solid rgba(245, 158, 11, 0.25);
+}
+
+.badge-no {
+  background: rgba(244, 63, 94, 0.1);
+  color: var(--accent-rose);
+  border: 1px solid rgba(244, 63, 94, 0.15);
+}
+
+.model-specs {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.model-spec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.model-spec-label {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+.model-spec-value {
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Performance bar */
+.perf-bar-container {
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--border-subtle);
+}
+
+.perf-bar-label {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-bottom: var(--space-1);
+}
+
+.perf-bar-title {
+  font-size: 0.7rem;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+.perf-bar-value {
+  font-size: var(--text-sm);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+
+.perf-bar-value.fast { color: var(--accent-emerald); }
+.perf-bar-value.medium { color: var(--accent-amber); }
+.perf-bar-value.slow { color: var(--accent-rose); }
+
+.perf-bar-track {
+  width: 100%;
+  height: 6px;
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-full);
+  overflow: hidden;
+}
+
+.perf-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  transition: width 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.perf-bar-fill.fast { background: var(--gradient-success); }
+.perf-bar-fill.medium { background: linear-gradient(90deg, var(--accent-amber), #fbbf24); }
+.perf-bar-fill.slow { background: var(--gradient-warning); }
+
+/* Quantization selector within cards */
+.quant-selector {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.quant-btn {
+  padding: 2px var(--space-2);
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--text-tertiary);
+  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  cursor: pointer;
+  transition: all var(--transition-fast);
+}
+
+.quant-btn:hover {
+  border-color: var(--accent-primary);
+  color: var(--accent-primary-hover);
+}
+
+.quant-btn.active {
+  background: rgba(99, 102, 241, 0.2);
+  border-color: var(--accent-primary);
+  color: var(--accent-primary-hover);
+}
+
+/* ============================================
+   SUMMARY PANEL
+   ============================================ */
+.summary-panel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--space-4);
+  margin-bottom: var(--space-8);
+}
+
+.summary-stat {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4) var(--space-5);
+  text-align: center;
+  transition: all var(--transition-med);
+}
+
+.summary-stat:hover {
+  border-color: var(--border-medium);
+  transform: translateY(-2px);
+}
+
+.summary-stat .stat-value {
+  font-size: var(--text-xl);
+  font-weight: 800;
+  font-family: var(--font-mono);
+  margin-bottom: var(--space-1);
+}
+
+.summary-stat .stat-label {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 600;
+}
+
+.stat-value.green { color: var(--accent-emerald); }
+.stat-value.amber { color: var(--accent-amber); }
+.stat-value.rose { color: var(--accent-rose); }
+.stat-value.cyan { color: var(--accent-cyan); }
+
+/* ============================================
+   SYSTEM SUMMARY BOX
+   ============================================ */
+.system-summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-5);
+  background: var(--gradient-card);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-6);
+  flex-wrap: wrap;
+}
+
+.system-summary-label {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-weight: 700;
+}
+
+.system-summary-specs {
+  display: flex;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.system-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) var(--space-3);
+  background: rgba(99, 102, 241, 0.1);
+  border: 1px solid rgba(99, 102, 241, 0.15);
+  border-radius: var(--radius-full);
+  font-size: var(--text-xs);
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--accent-primary-hover);
+}
+
+/* ============================================
+   LEGEND
+   ============================================ */
+.legend {
+  display: flex;
+  gap: var(--space-5);
+  flex-wrap: wrap;
+  margin-bottom: var(--space-6);
+  padding: var(--space-3) var(--space-4);
+  background: var(--bg-card);
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-subtle);
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.legend-dot.green { background: var(--accent-emerald); }
+.legend-dot.amber { background: var(--accent-amber); }
+.legend-dot.rose { background: var(--accent-rose); }
+
+/* ============================================
+   FOOTER
+   ============================================ */
+footer {
+  text-align: center;
+  padding: var(--space-10) 0 var(--space-6);
+  border-top: 1px solid var(--border-subtle);
+  margin-top: var(--space-10);
+}
+
+footer p {
+  font-size: var(--text-xs);
+  color: var(--text-tertiary);
+  max-width: 100%;
+}
+
+footer a {
+  color: var(--accent-primary-hover);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+footer a:hover {
+  color: var(--accent-primary);
+  text-decoration: underline;
+}
+
+/* ============================================
+   TOOLTIP
+   ============================================ */
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  cursor: help;
+}
+
+.info-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: var(--space-2) var(--space-3);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border-medium);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--transition-fast), transform var(--transition-fast);
+  z-index: 100;
+  max-width: 280px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.4;
+}
+
+.info-tip:hover::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* ============================================
+   NO-RESULTS
+   ============================================ */
+.no-results {
+  text-align: center;
+  padding: var(--space-12) var(--space-4);
+  color: var(--text-tertiary);
+}
+
+.no-results-icon {
+  font-size: 3rem;
+  margin-bottom: var(--space-4);
+  opacity: 0.5;
+}
+
+.no-results h3 {
+  font-size: var(--text-lg);
+  color: var(--text-secondary);
+  margin-bottom: var(--space-2);
+}
+
+/* ============================================
+   ANIMATIONS
+   ============================================ */
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.animate-in {
+  animation: fadeSlideUp 0.5s ease-out;
+}
+
+@keyframes fadeSlideUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ============================================
+   SCROLLBAR
+   ============================================ */
+::-webkit-scrollbar { width: 8px; }
+::-webkit-scrollbar-track { background: var(--bg-primary); }
+::-webkit-scrollbar-thumb {
+  background: var(--bg-tertiary);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover { background: var(--text-tertiary); }
+
+/* ============================================
+   RANGE TRACK FILL (JS-assisted)
+   ============================================ */
+input[type="range"].has-fill {
+  background: linear-gradient(
+    to right,
+    var(--accent-primary) 0%,
+    var(--accent-primary) var(--fill-percent, 50%),
+    var(--bg-tertiary) var(--fill-percent, 50%),
+    var(--bg-tertiary) 100%
+  );
+}
+
+/* ============================================
+   RECOMMENDATIONS
+   ============================================ */
+.rec-section {
+  margin-top: var(--space-6);
+}
+
+.rec-card {
+  background: var(--gradient-card);
+  border: 1px solid var(--border-accent);
+  border-radius: var(--radius-lg);
+  padding: var(--space-5);
+}
+
+.rec-title {
+  font-size: var(--text-base);
+  font-weight: 700;
+  color: var(--accent-primary-hover);
+  margin-bottom: var(--space-3);
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rec-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rec-list li {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  padding-left: var(--space-5);
+  position: relative;
+  line-height: 1.5;
+}
+
+.rec-list li::before {
+  content: '→';
+  position: absolute;
+  left: 0;
+  color: var(--accent-primary);
+  font-weight: 700;
+}
+
+/* ============================================
+   RESPONSIVE
+   ============================================ */
+@media (max-width: 640px) {
+  .hero { padding: var(--space-8) 0 var(--space-6); }
+  .hero-stats { gap: var(--space-5); }
+  .glass-card { padding: var(--space-4); }
+  .spec-grid { grid-template-columns: 1fr; }
+  .matrix-header { flex-direction: column; align-items: flex-start; }
+  .system-summary { flex-direction: column; align-items: flex-start; gap: var(--space-3); }
+  .summary-panel { grid-template-columns: repeat(2, 1fr); }
+  .legend { flex-direction: column; gap: var(--space-2); }
+}
+</style>
+</head>
+<body>
+
+<div class="bg-mesh"></div>
+<div class="bg-grid"></div>
+<div class="bg-noise"></div>
+
+<div class="app-container">
+
+  <!-- Hero -->
+  <header class="hero animate-in">
+    <div class="hero-badge">
+      <span class="pulse-dot"></span>
+      Trending on Hacker News
+    </div>
+    <h1>Can My Device Run AI?</h1>
+    <p class="hero-subtitle">Enter your hardware specs and instantly see which local AI models you can run — with estimated performance for each.</p>
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="value" id="totalModels">20</div>
+        <div class="label">Models Checked</div>
+      </div>
+      <div class="hero-stat">
+        <div class="value" id="totalQuants">4</div>
+        <div class="label">Quantization Levels</div>
+      </div>
+      <div class="hero-stat">
+        <div class="value" id="totalConfigs">80</div>
+        <div class="label">Configurations</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hardware Spec Input -->
+  <section class="spec-section glass-card animate-in">
+    <div class="section-header">
+      <div class="section-icon">⚙️</div>
+      <div>
+        <div class="section-title">Your Hardware</div>
+        <div class="section-subtitle">Set your device specs or pick a preset below</div>
+      </div>
+    </div>
+
+    <div class="spec-grid">
+      <!-- RAM -->
+      <div class="spec-input-group">
+        <label class="spec-label">
+          System RAM
+          <span class="spec-value" id="ramValue">16 GB</span>
+        </label>
+        <input type="range" id="ramSlider" min="4" max="128" value="16" step="4" class="has-fill">
+      </div>
+
+      <!-- GPU VRAM -->
+      <div class="spec-input-group">
+        <label class="spec-label">
+          GPU VRAM
+          <span class="spec-value" id="vramValue">8 GB</span>
+        </label>
+        <input type="range" id="vramSlider" min="0" max="48" value="8" step="2" class="has-fill">
+      </div>
+
+      <!-- GPU Type -->
+      <div class="spec-input-group">
+        <label class="spec-label">GPU Type</label>
+        <div class="custom-select">
+          <select id="gpuType">
+            <option value="none">No dedicated GPU / Integrated</option>
+            <option value="nvidia-low">NVIDIA (GTX 1060 / RTX 2060 class)</option>
+            <option value="nvidia-mid" selected>NVIDIA (RTX 3060–3080 / RTX 4060)</option>
+            <option value="nvidia-high">NVIDIA (RTX 3090 / RTX 4080–4090)</option>
+            <option value="amd-mid">AMD (RX 6700–6800 / RX 7700)</option>
+            <option value="amd-high">AMD (RX 7900 XTX / Radeon PRO)</option>
+            <option value="apple-base">Apple Silicon (M1 / M2 — base)</option>
+            <option value="apple-pro">Apple Silicon (M1/M2/M3 Pro)</option>
+            <option value="apple-max">Apple Silicon (M1/M2/M3/M4 Max)</option>
+            <option value="apple-ultra">Apple Silicon (M2/M4 Ultra)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- CPU -->
+      <div class="spec-input-group">
+        <label class="spec-label">CPU Class</label>
+        <div class="custom-select">
+          <select id="cpuType">
+            <option value="low">Budget (i3 / Ryzen 3 / older)</option>
+            <option value="mid" selected>Mid-range (i5 / Ryzen 5)</option>
+            <option value="high">High-end (i7 / Ryzen 7)</option>
+            <option value="enthusiast">Enthusiast (i9 / Ryzen 9 / Threadripper)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Presets -->
+    <div class="preset-row">
+      <button class="preset-btn" data-preset="budget">💻 Budget Laptop</button>
+      <button class="preset-btn" data-preset="gaming">🎮 Gaming PC</button>
+      <button class="preset-btn" data-preset="macbook-pro">🍎 MacBook Pro M3</button>
+      <button class="preset-btn" data-preset="macbook-max">🍎 MacBook Pro M3 Max</button>
+      <button class="preset-btn" data-preset="workstation">🖥️ AI Workstation</button>
+      <button class="preset-btn" data-preset="studio">🏢 Studio (RTX 4090)</button>
+    </div>
+  </section>
+
+  <!-- Summary Panel -->
+  <section class="summary-panel" id="summaryPanel">
+    <div class="summary-stat">
+      <div class="stat-value green" id="canRunCount">0</div>
+      <div class="stat-label">Can Run</div>
+    </div>
+    <div class="summary-stat">
+      <div class="stat-value amber" id="marginalCount">0</div>
+      <div class="stat-label">Marginal</div>
+    </div>
+    <div class="summary-stat">
+      <div class="stat-value rose" id="cannotRunCount">0</div>
+      <div class="stat-label">Too Heavy</div>
+    </div>
+    <div class="summary-stat">
+      <div class="stat-value cyan" id="bestModel">—</div>
+      <div class="stat-label">Best Model For You</div>
+    </div>
+  </section>
+
+  <!-- System Summary -->
+  <div class="system-summary" id="systemSummary">
+    <span class="system-summary-label">Your System</span>
+    <div class="system-summary-specs" id="systemChips"></div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot green"></span> Runs well — comfortable fit</div>
+    <div class="legend-item"><span class="legend-dot amber"></span> Marginal — will run but may be slow</div>
+    <div class="legend-item"><span class="legend-dot rose"></span> Insufficient hardware</div>
+  </div>
+
+  <!-- Compatibility Matrix -->
+  <section class="matrix-section">
+    <div class="matrix-header">
+      <div>
+        <div class="section-title">Compatibility Matrix</div>
+        <div class="section-subtitle" style="margin-top: 4px;">Click a quantization level on any card to compare</div>
+      </div>
+      <div class="matrix-filters">
+        <button class="filter-chip active" data-filter="all">All</button>
+        <button class="filter-chip" data-filter="can-run">Runnable</button>
+        <button class="filter-chip" data-filter="marginal">Marginal</button>
+        <button class="filter-chip" data-filter="cannot-run">Too Heavy</button>
+      </div>
+    </div>
+
+    <div class="model-grid" id="modelGrid"></div>
+  </section>
+
+  <!-- Recommendations -->
+  <section class="rec-section" id="recSection">
+    <div class="rec-card">
+      <div class="rec-title">💡 Recommendations</div>
+      <ul class="rec-list" id="recList"></ul>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <p>
+      Built as part of the <strong>Daily AI App Builder</strong> project — inspired by
+      <a href="https://www.canirun.ai/" target="_blank" rel="noopener noreferrer">"Can I run AI locally?"</a>
+      trending on Hacker News (1,406 points).
+      <br>
+      Performance estimates are approximate. Actual results vary by model version, context length, and system load.
+    </p>
+    <p style="margin-top: var(--space-3);">
+      <a href="https://www.perplexity.ai/computer" target="_blank" rel="noopener noreferrer">Created with Perplexity Computer</a>
+    </p>
+  </footer>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ============================
+  // MODEL DATABASE
+  // ============================
+  // Memory requirements in GB for each quantization level
+  // Based on real-world data from Ollama/llama.cpp benchmarks
+  const MODELS = [
+    // 1-3B tier
+    { name: 'Llama 3.2 3B', family: 'Meta Llama', params: '3B', tier: 'small',
+      mem: { Q4: 2.0, Q5: 2.4, Q8: 3.5, FP16: 6.0 },
+      vram: { Q4: 3.6, Q5: 4.0, Q8: 5.2, FP16: 7.5 } },
+    { name: 'Phi-3 Mini', family: 'Microsoft Phi', params: '3.8B', tier: 'small',
+      mem: { Q4: 2.3, Q5: 2.8, Q8: 4.0, FP16: 7.2 },
+      vram: { Q4: 4.0, Q5: 4.5, Q8: 5.8, FP16: 8.5 } },
+    { name: 'Gemma 2 2B', family: 'Google Gemma', params: '2B', tier: 'small',
+      mem: { Q4: 1.5, Q5: 1.8, Q8: 2.5, FP16: 4.0 },
+      vram: { Q4: 2.8, Q5: 3.2, Q8: 4.2, FP16: 5.5 } },
+
+    // 7-9B tier
+    { name: 'Llama 3.1 8B', family: 'Meta Llama', params: '8B', tier: 'medium',
+      mem: { Q4: 4.9, Q5: 5.7, Q8: 8.5, FP16: 16.0 },
+      vram: { Q4: 6.2, Q5: 7.3, Q8: 10.2, FP16: 17.5 } },
+    { name: 'Mistral 7B v0.3', family: 'Mistral AI', params: '7B', tier: 'medium',
+      mem: { Q4: 4.1, Q5: 4.8, Q8: 7.0, FP16: 14.0 },
+      vram: { Q4: 5.8, Q5: 6.5, Q8: 8.8, FP16: 15.5 } },
+    { name: 'Gemma 2 9B', family: 'Google Gemma', params: '9B', tier: 'medium',
+      mem: { Q4: 5.5, Q5: 6.4, Q8: 9.5, FP16: 18.0 },
+      vram: { Q4: 7.0, Q5: 8.0, Q8: 11.2, FP16: 19.5 } },
+    { name: 'Qwen 2.5 7B', family: 'Alibaba Qwen', params: '7B', tier: 'medium',
+      mem: { Q4: 4.2, Q5: 5.0, Q8: 7.2, FP16: 14.0 },
+      vram: { Q4: 5.9, Q5: 6.7, Q8: 9.0, FP16: 15.5 } },
+
+    // 12-14B tier
+    { name: 'Mistral Nemo 12B', family: 'Mistral AI', params: '12B', tier: 'large',
+      mem: { Q4: 7.5, Q5: 8.7, Q8: 13.0, FP16: 24.0 },
+      vram: { Q4: 9.0, Q5: 10.4, Q8: 14.8, FP16: 26.0 } },
+    { name: 'Gemma 3 12B', family: 'Google Gemma', params: '12B', tier: 'large',
+      mem: { Q4: 7.2, Q5: 8.4, Q8: 12.5, FP16: 24.0 },
+      vram: { Q4: 12.4, Q5: 13.5, Q8: 16.0, FP16: 28.0 } },
+    { name: 'Qwen 3 14B', family: 'Alibaba Qwen', params: '14B', tier: 'large',
+      mem: { Q4: 9.0, Q5: 10.5, Q8: 15.0, FP16: 28.0 },
+      vram: { Q4: 10.7, Q5: 12.0, Q8: 17.0, FP16: 30.0 } },
+    { name: 'Phi-4 14B', family: 'Microsoft Phi', params: '14B', tier: 'large',
+      mem: { Q4: 9.0, Q5: 10.5, Q8: 15.0, FP16: 28.0 },
+      vram: { Q4: 11.0, Q5: 12.5, Q8: 17.0, FP16: 30.0 } },
+
+    // 27-34B tier
+    { name: 'Gemma 3 27B', family: 'Google Gemma', params: '27B', tier: 'xlarge',
+      mem: { Q4: 16.5, Q5: 19.0, Q8: 28.0, FP16: 54.0 },
+      vram: { Q4: 22.5, Q5: 25.0, Q8: 34.0, FP16: 58.0 } },
+    { name: 'Qwen 3 32B', family: 'Alibaba Qwen', params: '32B', tier: 'xlarge',
+      mem: { Q4: 19.8, Q5: 23.0, Q8: 34.0, FP16: 64.0 },
+      vram: { Q4: 22.2, Q5: 25.5, Q8: 37.0, FP16: 68.0 } },
+    { name: 'CodeLlama 34B', family: 'Meta Llama', params: '34B', tier: 'xlarge',
+      mem: { Q4: 20.0, Q5: 23.5, Q8: 35.0, FP16: 68.0 },
+      vram: { Q4: 23.0, Q5: 26.5, Q8: 38.0, FP16: 72.0 } },
+    { name: 'Mistral Small 24B', family: 'Mistral AI', params: '24B', tier: 'xlarge',
+      mem: { Q4: 14.5, Q5: 17.0, Q8: 25.0, FP16: 48.0 },
+      vram: { Q4: 18.0, Q5: 20.5, Q8: 28.0, FP16: 52.0 } },
+
+    // 70B tier
+    { name: 'Llama 3.3 70B', family: 'Meta Llama', params: '70B', tier: 'huge',
+      mem: { Q4: 42.5, Q5: 49.0, Q8: 72.0, FP16: 140.0 },
+      vram: { Q4: 45.6, Q5: 52.0, Q8: 76.0, FP16: 145.0 } },
+    { name: 'Qwen 2.5 72B', family: 'Alibaba Qwen', params: '72B', tier: 'huge',
+      mem: { Q4: 47.4, Q5: 55.0, Q8: 80.0, FP16: 144.0 },
+      vram: { Q4: 50.5, Q5: 58.0, Q8: 84.0, FP16: 148.0 } },
+    { name: 'Mixtral 8x7B (MoE)', family: 'Mistral AI', params: '46.7B', tier: 'huge',
+      mem: { Q4: 26.0, Q5: 30.0, Q8: 48.0, FP16: 93.0 },
+      vram: { Q4: 30.0, Q5: 34.0, Q8: 52.0, FP16: 97.0 } },
+    { name: 'DeepSeek-R1 32B', family: 'DeepSeek', params: '32B', tier: 'xlarge',
+      mem: { Q4: 19.5, Q5: 22.5, Q8: 33.0, FP16: 64.0 },
+      vram: { Q4: 22.0, Q5: 25.0, Q8: 36.0, FP16: 68.0 } },
+    { name: 'Llama 3.2 1B', family: 'Meta Llama', params: '1B', tier: 'tiny',
+      mem: { Q4: 0.8, Q5: 1.0, Q8: 1.5, FP16: 2.0 },
+      vram: { Q4: 1.8, Q5: 2.0, Q8: 2.8, FP16: 3.5 } },
+  ];
+
+  // GPU speed multiplier (relative to tokens/sec baseline)
+  const GPU_SPEED = {
+    'none': 0.25,       // CPU only
+    'nvidia-low': 0.5,
+    'nvidia-mid': 1.0,
+    'nvidia-high': 1.5,
+    'amd-mid': 0.65,
+    'amd-high': 1.1,
+    'apple-base': 0.5,
+    'apple-pro': 0.8,
+    'apple-max': 1.2,
+    'apple-ultra': 1.6,
+  };
+
+  // Base tokens/sec for Q4 by tier (with a "good" GPU like RTX 3060-3080)
+  const BASE_TPS = {
+    'tiny': 70,
+    'small': 45,
+    'medium': 32,
+    'large': 18,
+    'xlarge': 10,
+    'huge': 4,
+  };
+
+  // Quantization speed multiplier relative to Q4
+  const QUANT_SPEED = { Q4: 1.0, Q5: 0.88, Q8: 0.65, FP16: 0.4 };
+
+  // CPU speed bonus
+  const CPU_BONUS = { 'low': 0.7, 'mid': 1.0, 'high': 1.15, 'enthusiast': 1.35 };
+
+  // ============================
+  // STATE
+  // ============================
+  let currentFilter = 'all';
+  // Track selected quant per model
+  let selectedQuants = {};
+  MODELS.forEach((m, i) => { selectedQuants[i] = 'Q4'; });
+
+  // ============================
+  // DOM REFS
+  // ============================
+  const ramSlider = document.getElementById('ramSlider');
+  const vramSlider = document.getElementById('vramSlider');
+  const gpuType = document.getElementById('gpuType');
+  const cpuType = document.getElementById('cpuType');
+  const ramValueEl = document.getElementById('ramValue');
+  const vramValueEl = document.getElementById('vramValue');
+  const modelGrid = document.getElementById('modelGrid');
+  const canRunCountEl = document.getElementById('canRunCount');
+  const marginalCountEl = document.getElementById('marginalCount');
+  const cannotRunCountEl = document.getElementById('cannotRunCount');
+  const bestModelEl = document.getElementById('bestModel');
+  const systemChipsEl = document.getElementById('systemChips');
+  const recListEl = document.getElementById('recList');
+
+  // ============================
+  // PRESETS
+  // ============================
+  const PRESETS = {
+    'budget': { ram: 8, vram: 0, gpu: 'none', cpu: 'low' },
+    'gaming': { ram: 16, vram: 8, gpu: 'nvidia-mid', cpu: 'mid' },
+    'macbook-pro': { ram: 18, vram: 18, gpu: 'apple-pro', cpu: 'high' },
+    'macbook-max': { ram: 36, vram: 36, gpu: 'apple-max', cpu: 'high' },
+    'workstation': { ram: 64, vram: 24, gpu: 'nvidia-high', cpu: 'enthusiast' },
+    'studio': { ram: 64, vram: 24, gpu: 'nvidia-high', cpu: 'high' },
+  };
+
+  // ============================
+  // HELPERS
+  // ============================
+  function getSpecs() {
+    return {
+      ram: parseInt(ramSlider.value),
+      vram: parseInt(vramSlider.value),
+      gpu: gpuType.value,
+      cpu: cpuType.value,
+    };
+  }
+
+  function isAppleUnified(gpu) {
+    return gpu.startsWith('apple-');
+  }
+
+  function evaluateModel(model, quant, specs) {
+    const q = quant;
+    const fileSize = model.mem[q];
+    const vramNeeded = model.vram[q];
+
+    // For Apple Silicon, unified memory means RAM = VRAM
+    const effectiveVram = isAppleUnified(specs.gpu) ? specs.ram : specs.vram;
+    const effectiveRam = specs.ram;
+
+    // Can it fit?
+    let canFitGPU = effectiveVram >= vramNeeded;
+    let canFitRAM = effectiveRam >= fileSize * 1.15; // 15% OS overhead
+
+    // For CPU-only (no GPU), need enough RAM for the model
+    let cpuOnly = specs.gpu === 'none';
+    let canFitCPUOnly = effectiveRam >= fileSize * 1.3; // More overhead for CPU inference
+
+    let status, reason;
+
+    if (cpuOnly) {
+      if (canFitCPUOnly) {
+        status = model.tier === 'huge' || model.tier === 'xlarge' ? 'marginal' : 'can-run';
+        reason = 'CPU inference — will be slower than GPU';
+      } else {
+        status = 'cannot-run';
+        reason = `Needs ~${Math.ceil(fileSize * 1.3)} GB RAM (you have ${effectiveRam} GB)`;
+      }
+    } else if (canFitGPU) {
+      status = 'can-run';
+      reason = 'Fits comfortably in GPU memory';
+    } else if (canFitRAM && !isAppleUnified(specs.gpu)) {
+      // Can offload some layers to CPU
+      const gpuPercent = Math.round((effectiveVram / vramNeeded) * 100);
+      if (gpuPercent >= 60) {
+        status = 'marginal';
+        reason = `Partial GPU offload (~${gpuPercent}% on GPU)`;
+      } else if (gpuPercent >= 30) {
+        status = 'marginal';
+        reason = `Heavy CPU offload (~${gpuPercent}% on GPU), expect slow speeds`;
+      } else {
+        status = 'cannot-run';
+        reason = `Needs ${vramNeeded.toFixed(1)} GB VRAM (you have ${effectiveVram} GB)`;
+      }
+    } else if (isAppleUnified(specs.gpu) && effectiveRam >= fileSize * 1.1) {
+      status = 'marginal';
+      reason = 'Tight fit in unified memory — may swap';
+    } else {
+      status = 'cannot-run';
+      const bottleneck = !canFitRAM ? `${fileSize.toFixed(1)} GB+ RAM` : `${vramNeeded.toFixed(1)} GB VRAM`;
+      reason = `Needs ${bottleneck}`;
+    }
+
+    // Estimate tokens/sec
+    let tps = 0;
+    if (status !== 'cannot-run') {
+      const baseTps = BASE_TPS[model.tier] || 20;
+      const gpuMult = GPU_SPEED[specs.gpu] || 1.0;
+      const quantMult = QUANT_SPEED[q] || 1.0;
+      const cpuMult = CPU_BONUS[specs.cpu] || 1.0;
+
+      tps = baseTps * gpuMult * quantMult * cpuMult;
+
+      // Penalty for partial offload
+      if (status === 'marginal' && !isAppleUnified(specs.gpu) && !cpuOnly) {
+        const gpuPercent = effectiveVram / vramNeeded;
+        tps *= (0.3 + gpuPercent * 0.7);
+      }
+
+      // CPU-only: no extra penalty (already factored into GPU_SPEED['none'])
+
+      tps = Math.round(tps * 10) / 10;
+    }
+
+    return { status, reason, tps, vramNeeded, fileSize };
+  }
+
+  function getTpsClass(tps) {
+    if (tps >= 20) return 'fast';
+    if (tps >= 8) return 'medium';
+    return 'slow';
+  }
+
+  function getTpsPercent(tps) {
+    // Max out bar at 80 tok/s
+    return Math.min(100, (tps / 80) * 100);
+  }
+
+  function updateRangeFill(slider) {
+    const min = parseFloat(slider.min);
+    const max = parseFloat(slider.max);
+    const val = parseFloat(slider.value);
+    const percent = ((val - min) / (max - min)) * 100;
+    slider.style.setProperty('--fill-percent', percent + '%');
+  }
+
+  // ============================
+  // RENDER
+  // ============================
+  function render() {
+    const specs = getSpecs();
+
+    // Update display values
+    ramValueEl.textContent = specs.ram + ' GB';
+    vramValueEl.textContent = specs.vram + ' GB';
+    updateRangeFill(ramSlider);
+    updateRangeFill(vramSlider);
+
+    // System chips
+    const gpuLabel = gpuType.options[gpuType.selectedIndex].text;
+    const cpuLabel = cpuType.options[cpuType.selectedIndex].text;
+    systemChipsEl.innerHTML = `
+      <span class="system-chip">🧠 ${specs.ram} GB RAM</span>
+      <span class="system-chip">🎮 ${specs.vram} GB VRAM</span>
+      <span class="system-chip">💻 ${gpuLabel}</span>
+      <span class="system-chip">⚡ ${cpuLabel}</span>
+    `;
+
+    let canRun = 0, marginal = 0, cannotRun = 0;
+    let bestModelName = '—';
+    let bestModelTps = 0;
+    let cards = [];
+
+    MODELS.forEach((model, idx) => {
+      const quant = selectedQuants[idx] || 'Q4';
+      const result = evaluateModel(model, quant, specs);
+
+      if (result.status === 'can-run') canRun++;
+      else if (result.status === 'marginal') marginal++;
+      else cannotRun++;
+
+      // Track best runnable model (prefer larger params with good speed)
+      if (result.status === 'can-run' && result.tps >= 2) {
+        const paramNum = parseFloat(model.params);
+        // Score: bigger is better, but bonus for actually fast
+        const speedBonus = result.tps >= 20 ? 1.3 : result.tps >= 12 ? 1.1 : 1.0;
+        const score = paramNum * speedBonus;
+        if (score > bestModelTps) {
+          bestModelTps = score;
+          bestModelName = model.name;
+        }
+      }
+
+      // Filter
+      if (currentFilter !== 'all' && currentFilter !== result.status) return;
+
+      const tpsClass = getTpsClass(result.tps);
+      const tpsPercent = getTpsPercent(result.tps);
+      const delay = cards.length * 0.04;
+
+      cards.push(`
+        <div class="model-card ${result.status}" style="animation-delay: ${delay}s" data-idx="${idx}">
+          <div class="model-card-top">
+            <div>
+              <div class="model-name">${model.name}</div>
+              <div class="model-family">${model.family} — ${model.params} params</div>
+            </div>
+            <span class="model-badge ${result.status === 'can-run' ? 'badge-runnable' : result.status === 'marginal' ? 'badge-marginal' : 'badge-no'}">
+              ${result.status === 'can-run' ? '✓ Yes' : result.status === 'marginal' ? '⚠ Maybe' : '✗ No'}
+            </span>
+          </div>
+
+          <div class="model-specs">
+            <div class="model-spec">
+              <span class="model-spec-label">File Size</span>
+              <span class="model-spec-value">${result.fileSize.toFixed(1)} GB</span>
+            </div>
+            <div class="model-spec">
+              <span class="model-spec-label">VRAM Needed</span>
+              <span class="model-spec-value">${result.vramNeeded.toFixed(1)} GB</span>
+            </div>
+            <div class="model-spec">
+              <span class="model-spec-label">Tier</span>
+              <span class="model-spec-value">${model.tier.toUpperCase()}</span>
+            </div>
+            <div class="model-spec">
+              <span class="model-spec-label">Status</span>
+              <span class="model-spec-value" style="font-family: var(--font-body); font-size: var(--text-xs);">${result.reason}</span>
+            </div>
+          </div>
+
+          <div class="quant-selector">
+            ${['Q4', 'Q5', 'Q8', 'FP16'].map(q =>
+              `<button class="quant-btn ${q === quant ? 'active' : ''}" data-model="${idx}" data-quant="${q}">${q}</button>`
+            ).join('')}
+          </div>
+
+          ${result.status !== 'cannot-run' ? `
+          <div class="perf-bar-container">
+            <div class="perf-bar-label">
+              <span class="perf-bar-title">Est. Speed</span>
+              <span class="perf-bar-value ${tpsClass}">${result.tps} tok/s</span>
+            </div>
+            <div class="perf-bar-track">
+              <div class="perf-bar-fill ${tpsClass}" style="width: ${tpsPercent}%"></div>
+            </div>
+          </div>` : ''}
+        </div>
+      `);
+    });
+
+    // Update summary
+    canRunCountEl.textContent = canRun;
+    marginalCountEl.textContent = marginal;
+    cannotRunCountEl.textContent = cannotRun;
+
+    // Truncate best model name for display
+    if (bestModelName.length > 18) {
+      bestModelEl.style.fontSize = 'var(--text-base)';
+    } else {
+      bestModelEl.style.fontSize = '';
+    }
+    bestModelEl.textContent = bestModelName;
+
+    // Render cards
+    if (cards.length === 0) {
+      modelGrid.innerHTML = `
+        <div class="no-results" style="grid-column: 1/-1;">
+          <div class="no-results-icon">🔍</div>
+          <h3>No models match this filter</h3>
+          <p>Try a different filter or adjust your hardware specs.</p>
+        </div>`;
+    } else {
+      modelGrid.innerHTML = cards.join('');
+    }
+
+    // Re-bind quant buttons
+    document.querySelectorAll('.quant-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        const modelIdx = parseInt(e.target.dataset.model);
+        const quant = e.target.dataset.quant;
+        selectedQuants[modelIdx] = quant;
+        render();
+      });
+    });
+
+    // Update hero stats
+    document.getElementById('totalModels').textContent = MODELS.length;
+    document.getElementById('totalConfigs').textContent = MODELS.length * 4;
+
+    // Recommendations
+    generateRecommendations(specs, canRun);
+  }
+
+  function generateRecommendations(specs, canRunCount) {
+    const recs = [];
+
+    if (specs.gpu === 'none') {
+      recs.push('Adding even a budget GPU (6-8 GB VRAM) would dramatically improve inference speeds — 5-10x faster than CPU-only.');
+    }
+
+    if (specs.vram > 0 && specs.vram <= 6 && !isAppleUnified(specs.gpu)) {
+      recs.push('With ' + specs.vram + ' GB VRAM, you\'re limited to 3-7B models at Q4 quantization. An 8+ GB GPU would open up more models.');
+    }
+
+    if (specs.ram <= 8) {
+      recs.push('8 GB RAM is tight. Upgrading to 16 GB would let you run 7-8B models comfortably via CPU offloading.');
+    }
+
+    if (canRunCount === 0) {
+      recs.push('Your current setup can\'t comfortably run any of these models. Consider cloud inference (e.g., Ollama on a rented GPU) as an alternative.');
+    }
+
+    if (specs.vram >= 24 || (isAppleUnified(specs.gpu) && specs.ram >= 36)) {
+      recs.push('Your setup is excellent for local AI! Try Qwen 3 32B or Gemma 3 27B at Q4 — the best quality-to-VRAM ratio at your tier.');
+    }
+
+    recs.push('Q4_K_M quantization offers the best balance of quality (95%+ of FP16) and speed. Start there and go up only if output quality matters more than speed.');
+
+    if (isAppleUnified(specs.gpu)) {
+      recs.push('Apple Silicon\'s unified memory is great for large models — you can fit bigger models than discrete GPU users with the same VRAM number.');
+    }
+
+    if (specs.vram >= 8 && specs.vram < 12 && !isAppleUnified(specs.gpu)) {
+      recs.push('Sweet spot: Llama 3.1 8B or Mistral 7B at Q4 — excellent quality at 30-40+ tok/s on your hardware.');
+    }
+
+    recListEl.innerHTML = recs.map(r => `<li>${r}</li>`).join('');
+  }
+
+  // ============================
+  // EVENT LISTENERS
+  // ============================
+  ramSlider.addEventListener('input', render);
+  vramSlider.addEventListener('input', render);
+  gpuType.addEventListener('change', () => {
+    // Auto-adjust VRAM for Apple Silicon
+    if (isAppleUnified(gpuType.value)) {
+      vramSlider.value = ramSlider.value;
+    }
+    render();
+  });
+  cpuType.addEventListener('change', render);
+
+  // When RAM changes on Apple Silicon, sync VRAM
+  ramSlider.addEventListener('input', () => {
+    if (isAppleUnified(gpuType.value)) {
+      vramSlider.value = ramSlider.value;
+    }
+    render();
+  });
+
+  // Presets
+  document.querySelectorAll('.preset-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      const key = e.target.dataset.preset;
+      const p = PRESETS[key];
+      if (!p) return;
+
+      ramSlider.value = p.ram;
+      vramSlider.value = p.vram;
+      gpuType.value = p.gpu;
+      cpuType.value = p.cpu;
+
+      // Active state
+      document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+      e.target.classList.add('active');
+
+      render();
+    });
+  });
+
+  // Filters
+  document.querySelectorAll('.filter-chip').forEach(chip => {
+    chip.addEventListener('click', (e) => {
+      currentFilter = e.target.dataset.filter;
+      document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+      e.target.classList.add('active');
+      render();
+    });
+  });
+
+  // ============================
+  // INIT
+  // ============================
+  render();
+
+})();
+</script>
+
+</body>
+</html>
